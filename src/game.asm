@@ -17,6 +17,11 @@ keyP                equ 19h
 keyEnter            equ 1Ch
 keyUp               equ 48h
 keyDown             equ 50h
+keyM                equ 32h     ; scan code for 'M' key (debug: toggle Super Mario)
+keyT                equ 14h     ; scan code for 'T' key (debug: set timer to 5s)
+keyC                equ 2Eh     ; scan code for 'C' key (debug: 100-coin test)
+keyW                equ 11h     ; scan code for 'W' key (debug: instant win teleport)
+keyL                equ 26h     ; scan code for 'L' key (debug: +1 extra life)
 
 ; Game flow limits (at 30 ticks per second)
 ticksPerSec         equ 30
@@ -161,10 +166,12 @@ DoTitleState:
     ret
 
 .check_enter:
-    cmp byte [key_table + keyEnter], 1
-    je .enter_pressed
-    mov byte [enterKeyLatch], 0
-    jmp .draw_title
+    cmp byte [key_table + keyEnter], 1     ; check if Enter key is pressed
+    je .enter_pressed                      ; if pressed, handle menu selection
+    cmp byte [key_table + keySpace], 1     ; check if Space bar is pressed
+    je .enter_pressed                      ; if pressed, handle menu selection
+    mov byte [enterKeyLatch], 0            ; clear latch when neither key is pressed
+    jmp .draw_title                        ; proceed to draw title screen
 
 .enter_pressed:
     cmp byte [enterKeyLatch], 1
@@ -210,6 +217,53 @@ DoPlayingState:
     ret
 
 .run_updates:
+    ; --- Debug / Viva Demonstration Cheat Keys (Member 3) ---
+.check_debug_m:
+    cmp byte [key_table + keyM], 1         ; test if 'M' key is currently pressed
+    jne .check_debug_t                     ; if not pressed, check next debug key
+    mov byte [key_table + keyM], 0         ; clear key in table so toggle happens only once
+    cmp byte [marioForm], formSmall        ; check if Mario is currently in Small form
+    je .make_super                         ; if Small, jump to grow into Super Mario
+    mov byte [marioForm], formSmall        ; set Mario form back to Small (16x16)
+    mov byte [marioHp], 1                  ; set health points back to 1
+    mov word [marioHeight], heightSmall    ; set Mario sprite height back to 16
+    add word [marioY], 16                  ; feet-fixed rule: lower Y by 16 so feet stay on ground
+    jmp .check_debug_t                     ; skip super growth and check next debug key
+.make_super:
+    mov byte [marioForm], formSuper        ; set Mario form to Super Mario (16x32)
+    mov byte [marioHp], 2                  ; set health points to 2
+    mov word [marioHeight], heightSuper    ; set Mario sprite height to 32
+    sub word [marioY], 16                  ; feet-fixed rule: raise Y by 16 so feet stay on ground
+    call SoundPowerup                      ; play power-up sound on speaker
+
+.check_debug_t:
+    cmp byte [key_table + keyT], 1         ; test if 'T' key is currently pressed
+    jne .check_debug_c                     ; if not pressed, check next debug key
+    mov byte [key_table + keyT], 0         ; clear key in table so it triggers only once
+    mov word [gameTime], 5                 ; set game timer to 5 seconds to test timeout death
+
+.check_debug_c:
+    cmp byte [key_table + keyC], 1         ; test if 'C' key is currently pressed
+    jne .check_debug_w                     ; if not pressed, check next debug key
+    mov byte [key_table + keyC], 0         ; clear key in table so it triggers only once
+    mov byte [coins], 99                   ; set coins counter to 99
+    call AddCoin                           ; call AddCoin to test 100-coin threshold + 1-UP award
+    call Sound1Up                          ; play 1-UP chime on speaker
+
+.check_debug_w:
+    cmp byte [key_table + keyW], 1         ; test if 'W' key is currently pressed
+    jne .check_debug_l                     ; if not pressed, check next debug key
+    mov byte [key_table + keyW], 0         ; clear key in table so it triggers only once
+    mov word [marioX], 840                 ; teleport Mario right in front of flagpole
+    mov word [cameraX], 640                ; advance camera to rightmost edge of level
+
+.check_debug_l:
+    cmp byte [key_table + keyL], 1         ; test if 'L' key is currently pressed
+    jne .done_debug_keys                   ; if not pressed, finished checking debug keys
+    mov byte [key_table + keyL], 0         ; clear key in table so it triggers only once
+    inc word [lives]                       ; add 1 extra life to lives counter
+.done_debug_keys:
+
     ; step 3 & 4: update Mario, camera, items, and enemies
     call UpdateMario
     call UpdateCamera

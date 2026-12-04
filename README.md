@@ -64,9 +64,13 @@ The main loop calls `UpdateGameState`, which jumps through a word table (`stateT
 * **7 – GAME OVER:** shown when the last life is lost, with the final score. Enter returns to the title.
 * **8 – EXIT:** the main loop ends: the speaker is silenced, the original `INT 09h` and `INT 1Ch` vectors and the normal timer rate are restored, the screen returns to text mode and the program exits to DOS.
 
-## 6. Debug Keys
+## 6. Debug Keys (for Viva / Academic Demonstration)
 
-None. The game has no debug keys.
+* **`M`**: Toggle Super Mario (toggles between 16×16 Small and 16×32 Super Mario, demonstrating hitbox change, sprite swap, and the feet-fixed rule).
+* **`T`**: Set time to 5s (tests clock countdown, hurry warning, and timeout death in 5 seconds).
+* **`C`**: Coin cheat (sets coins to 99 and triggers 100-coin threshold, awarding +1 life and playing 1-UP sound).
+* **`W`**: Instant win (teleports Mario to flagpole at $X=840$ to test win slide and castle walk).
+* **`L`**: Add +1 extra life (tests lives counter math).
 
 ## 7. Deviations, Bonus Features and Known Limitations
 
